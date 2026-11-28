@@ -25,6 +25,7 @@ const MarcaHotelAdmin       = lazy(() => import('./pages/recepcion/MarcaHotelAdm
 const HotelesAdmin          = lazy(() => import('./pages/recepcion/HotelesAdmin'));
 const CalendarioRecepcion   = lazy(() => import('./pages/recepcion/CalendarioRecepcion'));
 const ReportesRecepcion     = lazy(() => import('./pages/recepcion/ReportesRecepcion'));
+const EstadisticasRecepcion = lazy(() => import('./pages/recepcion/EstadisticasRecepcion'));
 const ServiciosAdmin        = lazy(() => import('./pages/recepcion/ServiciosAdmin'));
 const PlataformaAdmin       = lazy(() => import('./pages/recepcion/PlataformaAdmin'));
 
@@ -59,6 +60,7 @@ export default function App() {
             <Route path="/recepcion/operaciones" element={<DashboardOperaciones />} />
             <Route path="/recepcion/aseo"        element={<AseoRecepcion />} />
             <Route path="/recepcion/calendario"  element={<CalendarioRecepcion />} />
+            <Route path="/recepcion/estadisticas" element={<EstadisticasRecepcion />} />
           </Route>
         </Route>
 

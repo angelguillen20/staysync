@@ -16,6 +16,8 @@ x-eventos: &eventos
   SPRING_CLOUD_AWS_CREDENTIALS_ACCESS_KEY: test
   SPRING_CLOUD_AWS_CREDENTIALS_SECRET_KEY: test
   EVENTOS_TOPIC_ARN: arn:aws:sns:us-east-1:000000000000:staysync-eventos
+  # Copia de los eventos a Kinesis para las estadísticas (solo reservas y pagos tienen eventos que copiar)
+  EVENTOS_KINESIS_STREAM: staysync-eventos-stream
 
 networks:
   staysync-net:
@@ -176,11 +178,14 @@ services:
     # Sin "ports": los servicios lo usan por la red interna y en Windows el 4566 suele estar
     # reservado por Hyper-V. Para inspeccionar: docker exec staysync-localstack awslocal sqs list-queues
     environment:
-      SERVICES: sns,sqs
+      SERVICES: sns,sqs,kinesis,firehose,s3,dynamodb,lambda,iam,sts
       AWS_DEFAULT_REGION: us-east-1
     volumes:
       - ./scripts/mensajeria:/opt/staysync:ro
       - ./infra/localstack/ready.d:/etc/localstack/init/ready.d:ro
+      - ./backend/estadisticas-lambda:/opt/staysync-lambda:ro
+      # La Lambda de estadísticas corre en un contenedor que LocalStack crea con este Docker
+      - /var/run/docker.sock:/var/run/docker.sock
     healthcheck:
       test: ["CMD", "test", "-f", "/tmp/staysync-mensajeria-lista"]
       interval: 5s
@@ -371,6 +376,11 @@ services:
       SERVICES_SERVICIOS_URL: http://servicios:8084
       SERVICES_PAGOS_URL: http://pagos:8085
       SERVICES_NOTIFICACIONES_URL: http://notificaciones:8086
+      # Estadísticas: tabla DynamoDB de LocalStack
+      AWS_REGION: us-east-1
+      SPRING_CLOUD_AWS_DYNAMODB_ENDPOINT: http://localstack:4566
+      SPRING_CLOUD_AWS_CREDENTIALS_ACCESS_KEY: test
+      SPRING_CLOUD_AWS_CREDENTIALS_SECRET_KEY: test
     depends_on:
       - usuarios
       - habitaciones

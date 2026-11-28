@@ -22,6 +22,9 @@ spring:
 staysync:
   media:
     bucket: ${MEDIA_BUCKET:}
+  # Tabla DynamoDB donde la Lambda de estadísticas suma los eventos de Kinesis (docs/eventos.md)
+  estadisticas:
+    tabla: ${ESTADISTICAS_TABLA:staysync-estadisticas}
 
 notificaciones:
   enabled: ${NOTIFICACIONES_ENABLED:true}

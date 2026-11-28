@@ -10,6 +10,10 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.transaction.PlatformTransactionManager;
 import software.amazon.awssdk.awscore.exception.AwsErrorDetails;
+import software.amazon.awssdk.services.kinesis.KinesisClient;
+import software.amazon.awssdk.services.kinesis.model.PutRecordsRequest;
+import software.amazon.awssdk.services.kinesis.model.PutRecordsResponse;
+import software.amazon.awssdk.services.kinesis.model.PutRecordsResultEntry;
 import software.amazon.awssdk.services.sns.SnsClient;
 import software.amazon.awssdk.services.sns.model.PublishRequest;
 import software.amazon.awssdk.services.sns.model.SnsException;
@@ -321,6 +325,57 @@ class EventosIntegrationTest {
         new EsquemaEventos(jdbc).afterPropertiesSet();
 
         assertThat(jdbc.queryForObject("SELECT proximo_intento FROM outbox_eventos", Timestamp.class)).isNull();
+    }
+
+    @Test
+    @DisplayName("Kinesis: marca los registros aceptados, deja los rechazados y no toca la marca de SNS")
+    void kinesisMarcaAceptados() {
+        registrar(TiposEvento.RESERVA_CREADA);
+        registrar(TiposEvento.PAGO_EFECTUADO);
+        KinesisClient kinesis = mock(KinesisClient.class);
+        when(kinesis.putRecords(any(PutRecordsRequest.class))).thenReturn(PutRecordsResponse.builder()
+                .failedRecordCount(1)
+                .records(PutRecordsResultEntry.builder().sequenceNumber("1").shardId("s").build(),
+                        PutRecordsResultEntry.builder().errorCode("ProvisionedThroughputExceededException").build())
+                .build());
+        RelojMovil reloj = new RelojMovil();
+        KinesisRelay relay = new KinesisRelay(jdbc, kinesis, "staysync-eventos-stream", reloj);
+
+        relay.enviarPendientes();
+
+        assertThat(jdbc.queryForList("SELECT tipo FROM outbox_eventos WHERE kinesis_en IS NULL", String.class))
+                .containsExactly(TiposEvento.PAGO_EFECTUADO);
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM outbox_eventos WHERE publicado_en IS NULL", Integer.class))
+                .isEqualTo(2);
+
+        relay.enviarPendientes();            // en pausa tras el rechazo
+        verify(kinesis, times(1)).putRecords(any(PutRecordsRequest.class));
+
+        when(kinesis.putRecords(any(PutRecordsRequest.class))).thenReturn(PutRecordsResponse.builder()
+                .failedRecordCount(0)
+                .records(PutRecordsResultEntry.builder().sequenceNumber("2").shardId("s").build())
+                .build());
+        reloj.avanzar(OutboxRelay.ESPERA_BASE);
+        relay.enviarPendientes();
+
+        verify(kinesis).putRecords(org.mockito.ArgumentMatchers.<PutRecordsRequest>argThat(r ->
+                r.records().size() == 1 && "hotel-andes".equals(r.records().get(0).partitionKey())));
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM outbox_eventos WHERE kinesis_en IS NULL", Integer.class)).isZero();
+    }
+
+    @Test
+    @DisplayName("Kinesis caído: no marca nada y se pausa")
+    void kinesisCaido() {
+        registrar(TiposEvento.RESERVA_CHECKIN);
+        KinesisClient kinesis = mock(KinesisClient.class);
+        when(kinesis.putRecords(any(PutRecordsRequest.class))).thenThrow(new RuntimeException("Kinesis no disponible"));
+        KinesisRelay relay = new KinesisRelay(jdbc, kinesis, "stream", new RelojMovil());
+
+        relay.enviarPendientes();
+        relay.enviarPendientes();
+
+        verify(kinesis, times(1)).putRecords(any(PutRecordsRequest.class));
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM outbox_eventos WHERE kinesis_en IS NULL", Integer.class)).isEqualTo(1);
     }
 
     private void registrar(String tipo) {

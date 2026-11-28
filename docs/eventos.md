@@ -200,6 +200,34 @@ El script es idempotente mientras no cambien los filtros (ver [Limitaciones](#li
 
 Para un cambio incompatible en el payload de un tipo existente, incrementar `version`. Como hoy ningún consumidor comprueba `version`, antes hay que hacer que los manejadores distingan las versiones y mantener el soporte de la anterior mientras convivan.
 
+## Analítica: Kinesis y estadísticas
+
+SNS y SQS siguen siendo el canal entre servicios. Además, `KinesisRelay` copia **todos** los eventos del outbox a un Kinesis Data Stream, que tiene dos consumidores:
+
+```
+outbox ─► KinesisRelay ─► staysync-eventos-stream ─┬─► Lambda staysync-estadisticas ─► DynamoDB staysync-estadisticas ─► BFF ─► página Estadísticas
+                                                    └─► Firehose staysync-eventos-firehose ─► S3 staysync-eventos-historico-<cuenta>/eventos/
+```
+
+- **Productor** (`KinesisRelay`, en `staysync-eventos`). Se activa con `staysync.eventos.kinesis-stream` (`EVENTOS_KINESIS_STREAM`); vacío = apagado. Usa su propia marca `kinesis_en`, independiente de `publicado_en`: si Kinesis falla, SNS sigue y viceversa. Con fallos se pausa con la misma espera creciente que el relay de SNS. La clave de partición es el `tenantId`. Al activarlo por primera vez también envía los eventos antiguos del outbox, así las estadísticas incluyen el historial.
+- **Lambda** (`backend/estadisticas-lambda/handler.py`, Python sin dependencias). Por cada evento suma contadores en dos ítems del hotel: `DIA#yyyy-mm-dd` y `MES#yyyy-mm`, con la fecha en hora de Chile (`ZONA_HOTEL`). Escribe `EVT#<eventId>` en la misma transacción para no sumar dos veces un evento repetido (caduca a los 30 días con el TTL `expira`). Un registro mal formado se descarta (queda en el log de CloudWatch); un error de DynamoDB hace que Lambda reintente el lote. Tests: `python -m unittest discover backend/estadisticas-lambda`.
+- **Contadores**: `reservasCreadas`, `reservasConfirmadas`, `reservasCanceladas`, `checkins`, `checkouts`, `pagos`, `ingresos` (suma de `monto` de `PagoEfectuado`), `reembolsos`, `montoReembolsado`.
+- **BFF**: `GET /bff/dashboard/estadisticas?periodo=dia|mes&fecha=yyyy-MM-dd|yyyy-MM`, solo `ADMIN` y `RECEPCIONISTA` (y `SUPER_ADMIN`, que hereda de `ADMIN`). El hotel sale del JWT. Sin ítem devuelve todo en cero; si DynamoDB falla o no existe la tabla, 503.
+- **Frontend**: página `/recepcion/estadisticas` (botón en el panel y enlace en la barra lateral).
+
+### Puesta en marcha en AWS (Learner Lab)
+
+1. En CloudShell, con el repo clonado: `AWS_CMD=aws AWS_REGION=us-east-1 bash scripts/mensajeria/crear-kinesis.sh`. Crea el stream (1 shard), la tabla, el bucket, el Firehose y la Lambda, todo con `LabRole`.
+2. En ECS, nueva revisión de la task definition de **reservas** y **pagos** con `EVENTOS_KINESIS_STREAM=staysync-eventos-stream`. El CI conserva esa variable en los despliegues siguientes.
+3. En API Gateway, la ruta `GET /bff/dashboard/estadisticas` hacia la integración del BFF. El BFF necesita permiso de lectura en DynamoDB (`LabRole` lo tiene).
+4. Comprobar: crear una reserva y, unos segundos después, verla sumada en la página de estadísticas. Los archivos de Firehose aparecen en S3 cada 5 minutos.
+
+Antes de empezar, conviene confirmar que el lab lo permite: `aws kinesis list-streams`, `aws firehose list-delivery-streams` y `aws iam get-role --role-name LabRole --query Role.AssumeRolePolicyDocument` (debe confiar en `firehose.amazonaws.com` y `lambda.amazonaws.com`). Si Firehose está bloqueado, el resto funciona igual: borrar ese bloque del script.
+
+**Costo**: el stream provisionado cobra por hora aunque no se use. Al terminar: `aws kinesis delete-stream --stream-name staysync-eventos-stream`.
+
+En local, el hook de LocalStack ejecuta el mismo script. La Lambda necesita el socket de Docker montado en LocalStack (ya está en `docker-compose.yml`); si algo falla, el resto del sistema arranca igual y la página de estadísticas muestra el error.
+
 ## Limitaciones conocidas
 
 - No hay limpieza de `outbox_eventos` ni de `eventos_procesados`: las tablas crecen indefinidamente.
@@ -210,3 +238,4 @@ Para un cambio incompatible en el payload de un tipo existente, incrementar `ver
 - ms_notificaciones no relanza los errores SMTP, así que un email fallido no pasa por la DLQ. El job de reintentos lo reenvía. Si la caída de SMTP dura más que la suma de las esperas (~75 min con los valores por defecto), o el correo lleva más de 24 h sin enviarse, queda `FALLIDO` y no hay alarma. Al desplegar esta versión, los correos atascados en `PENDIENTE` de las últimas 24 h se reintentan y los más antiguos pasan a `FALLIDO`.
 - Los reembolsos (`ReembolsoEfectuado`) solo cambian el estado del pago: no hay integración con la API de reembolsos de Stripe.
 - Si un pago llega cuando la reserva ya está `CANCELADA` (por ejemplo, una sesión de Stripe confirmada después de que la tarea horaria cerrara la reserva vencida), ms_reservas ignora el `PagoEfectuado`. El pago queda `COMPLETADO` sin reembolso automático, porque `ReservaCancelada` se procesó antes de que existiera el pago. Hay que revisarlo a mano.
+- Las estadísticas cuentan solo lo que tiene evento: el paso a `NO_SHOW` y las modificaciones de reserva no se reflejan.

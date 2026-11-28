@@ -60,6 +60,8 @@ public class EsquemaEventos implements InitializingBean {
                     CONSTRAINT uk_outbox_event_id UNIQUE (event_id)
                 )""");
         agregarColumnaSiFalta("outbox_eventos", "proximo_intento", "TIMESTAMP NULL");
+        // Marca del relay a Kinesis (independiente de publicado_en, que es la de SNS)
+        agregarColumnaSiFalta("outbox_eventos", "kinesis_en", "TIMESTAMP NULL");
         jdbcTemplate.execute("""
                 CREATE TABLE IF NOT EXISTS eventos_procesados (
                     event_id      VARCHAR(36) NOT NULL PRIMARY KEY,

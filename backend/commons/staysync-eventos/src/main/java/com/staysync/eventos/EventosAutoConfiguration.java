@@ -14,7 +14,13 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
+import software.amazon.awssdk.auth.credentials.AwsCredentialsProvider;
+import software.amazon.awssdk.regions.providers.AwsRegionProvider;
+import software.amazon.awssdk.services.kinesis.KinesisClient;
 import software.amazon.awssdk.services.sns.SnsClient;
+
+import java.net.URI;
 
 /**
  * Outbox y procesador siempre disponibles en servicios con base de datos. La publicación a
@@ -53,6 +59,30 @@ public class EventosAutoConfiguration {
                                        @Value("${staysync.eventos.topic-arn}") String topicArn,
                                        EsquemaEventos esquema) {
             return new OutboxRelay(jdbcTemplate, snsClient, topicArn);
+        }
+    }
+
+    /** Copia a Kinesis solo si hay stream configurado (staysync.eventos.kinesis-stream). */
+    @Configuration(proxyBeanMethods = false)
+    @EnableScheduling
+    @ConditionalOnExpression("!'${staysync.eventos.kinesis-stream:}'.isBlank()")
+    static class KinesisConfiguration {
+
+        @Bean(destroyMethod = "close")
+        public KinesisClient staysyncKinesisClient(AwsCredentialsProvider credenciales, AwsRegionProvider region,
+                                                   @Value("${spring.cloud.aws.endpoint:}") String endpoint) {
+            var builder = KinesisClient.builder().credentialsProvider(credenciales).region(region.getRegion());
+            if (!endpoint.isBlank()) {
+                builder.endpointOverride(URI.create(endpoint)); // LocalStack
+            }
+            return builder.build();
+        }
+
+        @Bean
+        public KinesisRelay kinesisRelay(JdbcTemplate jdbcTemplate, KinesisClient staysyncKinesisClient,
+                                         @Value("${staysync.eventos.kinesis-stream}") String stream,
+                                         EsquemaEventos esquema) {
+            return new KinesisRelay(jdbcTemplate, staysyncKinesisClient, stream);
         }
     }
 }

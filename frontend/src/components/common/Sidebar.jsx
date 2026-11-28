@@ -17,6 +17,7 @@ const GRUPOS = [
     { to: '/recepcion',            icon: 'bi-speedometer2', label: 'Panel',                 roles: PERSONAL },
     { to: '/recepcion/checkin',    icon: 'bi-door-open',    label: 'Check-in y check-out',  roles: PERSONAL },
     { to: '/recepcion/calendario', icon: 'bi-calendar3',    label: 'Calendario',            roles: PERSONAL },
+    { to: '/recepcion/estadisticas', icon: 'bi-graph-up',   label: 'Estadísticas',          roles: PERSONAL },
   ] },
   { titulo: 'Reservas', links: [
     { to: '/recepcion/reservas',  icon: 'bi-calendar-week', label: 'Reservas',  roles: PERSONAL },

@@ -46,6 +46,11 @@
             <groupId>io.awspring.cloud</groupId>
             <artifactId>spring-cloud-aws-starter-sns</artifactId>
         </dependency>
+        <!-- Cliente Kinesis para la copia de eventos a analítica (KinesisRelay) -->
+        <dependency>
+            <groupId>software.amazon.awssdk</groupId>
+            <artifactId>kinesis</artifactId>
+        </dependency>
         <!-- JDBC, transacciones y Jackson: los aporta el servicio -->
         <dependency>
             <groupId>org.springframework.boot</groupId>

@@ -68,4 +68,6 @@ staysync:
     # true = el outbox se publica en SNS (necesita LocalStack o AWS)
     publicar: ${EVENTOS_ENABLED:false}
     topic-arn: ${EVENTOS_TOPIC_ARN:arn:aws:sns:us-east-1:000000000000:staysync-eventos}
+    # Copia de los eventos a Kinesis para estadísticas (vacío = apagado). Ver docs/eventos.md
+    kinesis-stream: ${EVENTOS_KINESIS_STREAM:}
     cola: ${EVENTOS_COLA:reservas-q}

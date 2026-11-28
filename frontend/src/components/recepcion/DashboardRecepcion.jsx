@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { Link }                           from 'react-router-dom';
 import { getHabitaciones, cambiarEstado } from '../../services/habitacionesService';
 import { getDashboard }                   from '../../services/dashboardService';
 import LoadingSpinner                     from '../common/LoadingSpinner';
@@ -182,6 +183,9 @@ export default function DashboardRecepcion() {
           <button className="btn btn-outline-secondary btn-sm" onClick={cargar} disabled={loading}>
             <i className="bi bi-arrow-clockwise me-1" />Actualizar
           </button>
+          <Link to="/recepcion/estadisticas" className="btn btn-outline-secondary btn-sm d-inline-flex align-items-center">
+            <i className="bi bi-graph-up me-1" aria-hidden="true" />Estadísticas
+          </Link>
           <button className="btn btn-ss-dark" onClick={() => setModalOpen(true)}>
             <i className="bi bi-calendar-plus me-2" />Nueva reserva
           </button>
