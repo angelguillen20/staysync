@@ -7,6 +7,11 @@
 > servicios se comunican por eventos **SNS + SQS**, que reemplazan a RabbitMQ y a varias llamadas HTTP.
 > Resumen en las secciones 2, 14 y 15. Contrato de eventos en [docs/eventos.md](docs/eventos.md).
 
+> **Esta rama es la etapa 3 (`etapa-3-cognito-sns-sqs-kinesis`): el proyecto completo.** Cognito, eventos
+> SNS + SQS entre servicios y, además, analítica: los eventos se copian a Kinesis, una Lambda suma las
+> estadísticas por hotel en DynamoDB y Firehose guarda el historial en S3 (ver docs/eventos.md).
+> Etapas: `etapa-1-cognito` → `etapa-2-cognito-sns-sqs` → `etapa-3-cognito-sns-sqs-kinesis`.
+
 ---
 
 ## Índice
