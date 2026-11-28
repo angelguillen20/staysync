@@ -5,7 +5,7 @@
 # ── Etapa 1: Compilación ──────────────────────────────────────────────────────
 FROM maven:3.9.6-eclipse-temurin-17-alpine AS build
 
-# Librerías compartidas (backend/commons): hotel por petición y eventos SNS/SQS
+# Librerías compartidas (backend/commons): hotel por petición y eventos (outbox + HTTP)
 COPY backend/commons /commons
 RUN mvn -q -f /commons/pom.xml install -DskipTests
 

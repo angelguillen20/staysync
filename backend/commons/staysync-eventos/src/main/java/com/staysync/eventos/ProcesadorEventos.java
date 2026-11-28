@@ -17,17 +17,17 @@ import java.util.Map;
 import java.util.function.Consumer;
 
 /**
- * Lo usan los listeners SQS de cada servicio. Por cada mensaje:
+ * Lo usa el endpoint /internal/eventos de cada servicio. Por cada mensaje:
  * <ol>
- *   <li>Lee el sobre del evento (también si llega envuelto en la notificación de SNS).</li>
+ *   <li>Lee el sobre del evento (también si llega envuelto en una notificación de SNS, formato de la etapa 2).</li>
  *   <li>Fija el hotel del evento en {@link TenantContext}: las consultas del manejador
  *       quedan filtradas por ese hotel.</li>
  *   <li>En una sola transacción marca el eventId como procesado y ejecuta el manejador.
  *       Si el eventId ya estaba, es un duplicado y se ignora.</li>
  * </ol>
  * Si el manejador lanza una excepción, la transacción se revierte (el eventId no queda
- * marcado) y la excepción sube al listener: SQS reintenta y, tras varios fallos, el
- * mensaje termina en la DLQ.
+ * marcado) y la excepción sube al endpoint, que responde un error: el relay de quien publicó
+ * reintenta el evento más tarde.
  */
 public class ProcesadorEventos {
 

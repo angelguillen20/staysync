@@ -4,24 +4,26 @@ import com.staysync.eventos.EventoDominio;
 import com.staysync.eventos.ProcesadorEventos;
 import com.staysync.eventos.TiposEvento;
 import com.staysync.servicios.service.AseoService;
-import io.awspring.cloud.sqs.annotation.SqsListener;
 import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Component;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RestController;
 
 import java.time.LocalDate;
 import java.util.Map;
 import java.util.function.Consumer;
 
-/** Cola servicios-q: agenda, cancela o libera las tareas de aseo según la reserva. */
-@Component
+/** Eventos recibidos por HTTP: agenda, cancela o libera las tareas de aseo según la reserva. */
+@RestController
 @RequiredArgsConstructor
 public class EventosServiciosListener {
 
     private final ProcesadorEventos procesador;
     private final AseoService aseoService;
 
-    @SqsListener("${staysync.eventos.cola}")
-    public void recibir(String mensaje) {
+    /** El outbox de quien publica envía aquí cada evento por HTTP (OutboxRelay). */
+    @PostMapping("/internal/eventos")
+    public void recibir(@RequestBody String mensaje) {
         procesador.procesar(mensaje, manejadores());
     }
 

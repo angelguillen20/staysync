@@ -2,7 +2,7 @@ package com.staysync.tenant;
 
 import java.util.regex.Pattern;
 
-/** Nombres compartidos entre el BFF, los microservicios y los mensajes SQS. */
+/** Nombres compartidos entre el BFF, los microservicios y los eventos. */
 public final class TenantHeaders {
 
     /** Header HTTP con el que el BFF informa el hotel a los microservicios internos. */

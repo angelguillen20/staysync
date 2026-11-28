@@ -13,7 +13,7 @@ import org.springframework.web.client.RestTemplate;
 
 /**
  * Aviso de bienvenida al registrarse. Las notificaciones de reservas y pagos ya no pasan
- * por aquí: las genera notificaciones-service a partir de los eventos SNS/SQS.
+ * por aquí: las genera notificaciones-service a partir de los eventos de reservas y pagos.
  * Las fallas se registran como warning y nunca se propagan: un correo caído no debe
  * romper el registro.
  */

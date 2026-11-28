@@ -6,10 +6,11 @@ import com.staysync.eventos.TiposEvento;
 import com.staysync.notificaciones.model.ContactoReserva;
 import com.staysync.notificaciones.repository.ContactoReservaRepository;
 import com.staysync.notificaciones.service.NotificacionService;
-import io.awspring.cloud.sqs.annotation.SqsListener;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Component;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RestController;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -17,11 +18,11 @@ import java.util.Optional;
 import java.util.function.Consumer;
 
 /**
- * Cola notificaciones-q: un correo por cada evento de reserva o pago. Reemplaza las
+ * Eventos recibidos por HTTP: un correo por cada evento de reserva o pago. Reemplaza las
  * llamadas HTTP que hacía el BFF, que además usaban el email de quien hacía el cambio
  * (p. ej. la recepcionista) en vez del del huésped.
  */
-@Component
+@RestController
 @RequiredArgsConstructor
 @Slf4j
 public class EventosNotificacionListener {
@@ -35,8 +36,9 @@ public class EventosNotificacionListener {
     private final NotificacionService notificacionService;
     private final ContactoReservaRepository contactos;
 
-    @SqsListener("${staysync.eventos.cola}")
-    public void recibir(String mensaje) {
+    /** El outbox de quien publica envía aquí cada evento por HTTP (OutboxRelay). */
+    @PostMapping("/internal/eventos")
+    public void recibir(@RequestBody String mensaje) {
         procesador.procesar(mensaje, manejadores());
     }
 

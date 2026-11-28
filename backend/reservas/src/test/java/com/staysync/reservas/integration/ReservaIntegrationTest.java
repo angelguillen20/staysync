@@ -46,6 +46,7 @@ import static org.mockito.Mockito.*;
  * RestTemplate se mockea para no depender de habitaciones-service.
  */
 @SpringBootTest
+@org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc
 @ActiveProfiles("test")
 @DisplayName("ReservaService - Tests de Integración (H2)")
 class ReservaIntegrationTest {
@@ -60,6 +61,7 @@ class ReservaIntegrationTest {
     @Autowired private EventosReservaListener listener;
     @Autowired private JdbcTemplate jdbc;
     @Autowired private ObjectMapper objectMapper;
+    @Autowired private org.springframework.test.web.servlet.MockMvc mockMvc;
 
     // Mock de infraestructura externa
     @MockitoBean private RestTemplate restTemplate;
@@ -268,6 +270,25 @@ class ReservaIntegrationTest {
         TenantContext.set(DEMO);
         assertThat(reservaRepository.findById(r.getId()).get().getEstado()).isEqualTo(EstadoReserva.CONFIRMADA);
         assertThat(eventosEnOutbox()).containsExactly(TiposEvento.RESERVA_CREADA, TiposEvento.RESERVA_CONFIRMADA);
+    }
+
+    @Test
+    @DisplayName("Etapa 1: el evento llega por POST /internal/eventos con el hotel en X-Tenant-Id")
+    void eventoPorHttp() throws Exception {
+        ReservaResponse r = reservaService.crear(
+                buildRequest(1L, 12L, LocalDate.now().plusDays(6), LocalDate.now().plusDays(8), 1));
+        String evento = objectMapper.writeValueAsString(
+                EventoDominio.nuevo(TiposEvento.PAGO_EFECTUADO, DEMO, Map.of("reservaId", r.getId())));
+        TenantContext.clear();
+
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/internal/eventos")
+                        .header("X-Tenant-Id", DEMO)
+                        .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                        .content(evento))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isOk());
+
+        TenantContext.set(DEMO);
+        assertThat(reservaRepository.findById(r.getId()).get().getEstado()).isEqualTo(EstadoReserva.CONFIRMADA);
     }
 
     @Test

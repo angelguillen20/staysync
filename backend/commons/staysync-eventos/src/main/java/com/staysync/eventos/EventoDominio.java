@@ -8,7 +8,7 @@ import java.util.UUID;
  * Sobre común de todos los eventos (contrato en docs/eventos.md).
  *
  * @param eventId    identificador único; los consumidores lo usan para ignorar duplicados
- * @param tipo       uno de {@link TiposEvento}; SNS filtra por él
+ * @param tipo       uno de {@link TiposEvento}; decide qué servicios lo reciben
  * @param version    versión del payload, para evolucionarlo sin romper consumidores
  * @param tenantId   hotel al que pertenece el evento
  * @param ocurridoEn instante en que ocurrió el hecho

@@ -7,6 +7,12 @@
 > servicios se comunican por eventos **SNS + SQS**, que reemplazan a RabbitMQ y a varias llamadas HTTP.
 > Resumen en las secciones 2, 14 y 15. Contrato de eventos en [docs/eventos.md](docs/eventos.md).
 
+> **Esta rama es la etapa 1 (`etapa-1-cognito`): solo Cognito, sin SNS ni SQS.** Los eventos son los
+> mismos, pero viajan por HTTP directo entre servicios (outbox + `POST /internal/eventos`); no hay
+> LocalStack ni colas. Donde este documento habla de SNS, SQS, colas o DLQ, en esta etapa aplica lo
+> descrito en [docs/eventos.md](docs/eventos.md). Etapas: `etapa-1-cognito` → `etapa-2-cognito-sns-sqs`
+> → `etapa-3-cognito-sns-sqs-kinesis`.
+
 ---
 
 ## Índice

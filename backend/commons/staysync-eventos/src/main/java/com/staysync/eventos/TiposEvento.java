@@ -1,6 +1,6 @@
 package com.staysync.eventos;
 
-/** Tipos de evento de StaySync. El valor viaja como atributo "tipo" y SNS filtra por él. */
+/** Tipos de evento de StaySync. PublicadorHttp.SUSCRIPCIONES decide qué servicios reciben cada uno. */
 public final class TiposEvento {
 
     /** Reserva creada en estado PENDIENTE (falta el pago). Publica: Reservas. */
@@ -18,9 +18,6 @@ public final class TiposEvento {
     /** Pago devuelto. Publica: Pagos. */
     public static final String REEMBOLSO_EFECTUADO = "ReembolsoEfectuado";
 
-    /** Atributos de mensaje SNS/SQS. */
-    public static final String ATRIBUTO_TIPO = "tipo";
-    public static final String ATRIBUTO_TENANT = "tenantId";
 
     private TiposEvento() {
     }

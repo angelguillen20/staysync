@@ -13,7 +13,7 @@ import java.util.Map;
 /**
  * Patrón outbox: el evento se guarda en la misma transacción que el cambio de negocio.
  * Si la transacción se revierte, el evento tampoco existe; si se confirma, {@link OutboxRelay}
- * lo publicará aunque SNS esté caído en ese momento. Así nunca hay "reserva guardada pero
+ * lo entregará aunque el servicio destino esté caído en ese momento. Así nunca hay "reserva guardada pero
  * aviso perdido" ni "aviso de algo que no se guardó".
  */
 public class Outbox {

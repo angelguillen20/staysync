@@ -1,7 +1,6 @@
 package com.staysync.eventos;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -14,12 +13,18 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
-import software.amazon.awssdk.services.sns.SnsClient;
+import org.springframework.core.env.Environment;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
+import org.springframework.web.client.RestTemplate;
+
+import java.time.Duration;
+import java.util.HashMap;
+import java.util.Map;
 
 /**
- * Outbox y procesador siempre disponibles en servicios con base de datos. La publicación a
- * SNS (relay) solo con staysync.eventos.publicar=true: en tests y entornos sin mensajería
- * los eventos quedan guardados en el outbox y se publican cuando se active.
+ * Outbox y procesador siempre disponibles en servicios con base de datos. La entrega por HTTP
+ * (relay) solo con staysync.eventos.publicar=true: en tests los eventos quedan guardados en el
+ * outbox y se entregan cuando se active.
  */
 @AutoConfiguration(after = {JdbcTemplateAutoConfiguration.class, TransactionAutoConfiguration.class,
         JacksonAutoConfiguration.class})
@@ -48,11 +53,16 @@ public class EventosAutoConfiguration {
     @ConditionalOnProperty(prefix = "staysync.eventos", name = "publicar", havingValue = "true")
     static class RelayConfiguration {
 
+        /** URL de cada servicio: staysync.eventos.destinos.<servicio> (env STAYSYNC_EVENTOS_DESTINOS_<SERVICIO>). */
         @Bean
-        public OutboxRelay outboxRelay(JdbcTemplate jdbcTemplate, SnsClient snsClient,
-                                       @Value("${staysync.eventos.topic-arn}") String topicArn,
-                                       EsquemaEventos esquema) {
-            return new OutboxRelay(jdbcTemplate, snsClient, topicArn);
+        public OutboxRelay outboxRelay(JdbcTemplate jdbcTemplate, Environment env, EsquemaEventos esquema) {
+            Map<String, String> urls = new HashMap<>();
+            PublicadorHttp.URL_LOCAL.forEach((servicio, local) ->
+                    urls.put(servicio, env.getProperty("staysync.eventos.destinos." + servicio, local)));
+            SimpleClientHttpRequestFactory timeouts = new SimpleClientHttpRequestFactory();
+            timeouts.setConnectTimeout(Duration.ofSeconds(3));
+            timeouts.setReadTimeout(Duration.ofSeconds(10));
+            return new OutboxRelay(jdbcTemplate, new PublicadorHttp(new RestTemplate(timeouts), urls));
         }
     }
 }

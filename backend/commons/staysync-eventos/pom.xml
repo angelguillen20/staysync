@@ -16,24 +16,12 @@
     <version>1.0.0</version>
     <packaging>jar</packaging>
     <name>StaySync :: Eventos</name>
-    <description>Eventos de dominio: outbox transaccional, publicación a SNS y consumo idempotente desde SQS</description>
+    <description>Eventos de dominio: outbox transaccional, entrega por HTTP entre servicios y consumo idempotente</description>
 
     <properties>
         <java.version>17</java.version>
-        <spring-cloud-aws.version>3.3.0</spring-cloud-aws.version>
     </properties>
 
-    <dependencyManagement>
-        <dependencies>
-            <dependency>
-                <groupId>io.awspring.cloud</groupId>
-                <artifactId>spring-cloud-aws-dependencies</artifactId>
-                <version>${spring-cloud-aws.version}</version>
-                <type>pom</type>
-                <scope>import</scope>
-            </dependency>
-        </dependencies>
-    </dependencyManagement>
 
     <dependencies>
         <dependency>
@@ -41,10 +29,11 @@
             <artifactId>staysync-tenant</artifactId>
             <version>1.0.0</version>
         </dependency>
-        <!-- Cliente SNS (y su configuración spring.cloud.aws.*) para publicar los eventos -->
+        <!-- RestTemplate para entregar los eventos: lo aporta el servicio (todos son web) -->
         <dependency>
-            <groupId>io.awspring.cloud</groupId>
-            <artifactId>spring-cloud-aws-starter-sns</artifactId>
+            <groupId>org.springframework</groupId>
+            <artifactId>spring-web</artifactId>
+            <scope>provided</scope>
         </dependency>
         <!-- JDBC, transacciones y Jackson: los aporta el servicio -->
         <dependency>

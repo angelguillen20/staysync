@@ -5,19 +5,20 @@ import com.staysync.eventos.ProcesadorEventos;
 import com.staysync.eventos.TiposEvento;
 import com.staysync.habitaciones.model.Habitacion.EstadoHabitacion;
 import com.staysync.habitaciones.service.HabitacionService;
-import io.awspring.cloud.sqs.annotation.SqsListener;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Component;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RestController;
 
 import java.util.Map;
 import java.util.function.Consumer;
 
 /**
- * Cola habitaciones-q. La habitación pasa a OCUPADA con el check-in y vuelve a DISPONIBLE
+ * Eventos recibidos por HTTP. La habitación pasa a OCUPADA con el check-in y vuelve a DISPONIBLE
  * con el check-out. Reemplaza la llamada HTTP directa que hacía reservas-service.
  */
-@Component
+@RestController
 @RequiredArgsConstructor
 @Slf4j
 public class EventosHabitacionListener {
@@ -25,8 +26,9 @@ public class EventosHabitacionListener {
     private final ProcesadorEventos procesador;
     private final HabitacionService habitacionService;
 
-    @SqsListener("${staysync.eventos.cola}")
-    public void recibir(String mensaje) {
+    /** El outbox de quien publica envía aquí cada evento por HTTP (OutboxRelay). */
+    @PostMapping("/internal/eventos")
+    public void recibir(@RequestBody String mensaje) {
         procesador.procesar(mensaje, manejadores());
     }
 

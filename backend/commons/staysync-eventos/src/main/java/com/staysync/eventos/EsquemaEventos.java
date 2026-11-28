@@ -16,7 +16,7 @@ import java.time.Instant;
  * Crea las tablas de la librería al arrancar (sintaxis válida en MySQL y en H2).
  * <ul>
  *   <li>outbox_eventos: eventos escritos en la misma transacción que el cambio de negocio,
- *       pendientes de publicar en SNS. proximo_intento marca cuándo reintentar tras un fallo.</li>
+ *       pendientes de entregar a los servicios suscritos. proximo_intento marca cuándo reintentar tras un fallo.</li>
  *   <li>eventos_procesados: eventId ya consumidos, para ignorar entregas duplicadas.</li>
  *   <li>eventos_migraciones: migraciones de datos de la librería ya aplicadas.</li>
  * </ul>

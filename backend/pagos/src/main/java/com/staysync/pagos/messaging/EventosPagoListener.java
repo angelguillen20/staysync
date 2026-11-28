@@ -4,23 +4,25 @@ import com.staysync.eventos.EventoDominio;
 import com.staysync.eventos.ProcesadorEventos;
 import com.staysync.eventos.TiposEvento;
 import com.staysync.pagos.service.PagoService;
-import io.awspring.cloud.sqs.annotation.SqsListener;
 import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Component;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RestController;
 
 import java.util.Map;
 import java.util.function.Consumer;
 
-/** Cola pagos-q: si se cancela una reserva ya pagada, se reembolsa automáticamente. */
-@Component
+/** Eventos recibidos por HTTP: si se cancela una reserva ya pagada, se reembolsa automáticamente. */
+@RestController
 @RequiredArgsConstructor
 public class EventosPagoListener {
 
     private final ProcesadorEventos procesador;
     private final PagoService pagoService;
 
-    @SqsListener("${staysync.eventos.cola}")
-    public void recibir(String mensaje) {
+    /** El outbox de quien publica envía aquí cada evento por HTTP (OutboxRelay). */
+    @PostMapping("/internal/eventos")
+    public void recibir(@RequestBody String mensaje) {
         procesador.procesar(mensaje, manejadores());
     }
 

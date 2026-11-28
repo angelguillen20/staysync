@@ -7,7 +7,7 @@ import java.util.function.Supplier;
 
 /**
  * Hotel de la petición en curso. Lo llena {@link TenantFilter} a partir del header
- * X-Tenant-Id (o un consumidor SQS a partir del mensaje) y lo limpia al terminar.
+ * X-Tenant-Id (o un consumidor de eventos a partir del evento) y lo limpia al terminar.
  *
  * <p>Con Hibernate, {@link TenantIdentifierResolver} usa este valor para filtrar
  * automáticamente toda consulta sobre entidades con {@code @TenantId}.

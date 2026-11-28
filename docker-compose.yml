@@ -7,15 +7,15 @@
 #   docker compose logs -f        # ver logs en tiempo real
 # ─────────────────────────────────────────────────────────────────────────────
 
-# Configuración de mensajería compartida por los servicios que publican o consumen
-# eventos (SNS + SQS en LocalStack). Ver docs/eventos.md.
+# Eventos entre servicios: el outbox de quien publica los envía por HTTP a /internal/eventos
+# de cada servicio suscrito (sin broker). Ver docs/eventos.md.
 x-eventos: &eventos
   EVENTOS_ENABLED: "true"
-  AWS_REGION: us-east-1
-  SPRING_CLOUD_AWS_ENDPOINT: http://localstack:4566
-  SPRING_CLOUD_AWS_CREDENTIALS_ACCESS_KEY: test
-  SPRING_CLOUD_AWS_CREDENTIALS_SECRET_KEY: test
-  EVENTOS_TOPIC_ARN: arn:aws:sns:us-east-1:000000000000:staysync-eventos
+  STAYSYNC_EVENTOS_DESTINOS_HABITACIONES: http://habitaciones:8082
+  STAYSYNC_EVENTOS_DESTINOS_RESERVAS: http://reservas:8083
+  STAYSYNC_EVENTOS_DESTINOS_SERVICIOS: http://servicios:8084
+  STAYSYNC_EVENTOS_DESTINOS_PAGOS: http://pagos:8085
+  STAYSYNC_EVENTOS_DESTINOS_NOTIFICACIONES: http://notificaciones:8086
 
 networks:
   staysync-net:
@@ -167,28 +167,6 @@ services:
       timeout: 5s
       retries: 10
 
-  # SNS + SQS locales. Al arrancar crea el topic, las colas y sus DLQ con el mismo script
-  # que se usa en AWS (scripts/mensajeria/crear-mensajeria.sh).
-  localstack:
-    image: localstack/localstack:3.8
-    container_name: staysync-localstack
-    restart: unless-stopped
-    # Sin "ports": los servicios lo usan por la red interna y en Windows el 4566 suele estar
-    # reservado por Hyper-V. Para inspeccionar: docker exec staysync-localstack awslocal sqs list-queues
-    environment:
-      SERVICES: sns,sqs
-      AWS_DEFAULT_REGION: us-east-1
-    volumes:
-      - ./scripts/mensajeria:/opt/staysync:ro
-      - ./infra/localstack/ready.d:/etc/localstack/init/ready.d:ro
-    healthcheck:
-      test: ["CMD", "test", "-f", "/tmp/staysync-mensajeria-lista"]
-      interval: 5s
-      timeout: 3s
-      retries: 30
-    networks:
-      - staysync-net
-
   # ── Microservicios ──────────────────────────────────────────────────────────
 
   usuarios:
@@ -231,8 +209,6 @@ services:
       JWT_SECRET: ${JWT_SECRET}
       SERVICES_OTA_URL: http://ota:8087
     depends_on:
-      localstack:
-        condition: service_healthy
       mysql-habitaciones:
         condition: service_healthy
     networks:
@@ -254,8 +230,6 @@ services:
       JWT_SECRET: ${JWT_SECRET}
       SERVICES_HABITACIONES_URL: http://habitaciones:8082
     depends_on:
-      localstack:
-        condition: service_healthy
       mysql-reservas:
         condition: service_healthy
     networks:
@@ -276,8 +250,6 @@ services:
       SPRING_DATASOURCE_PASSWORD: ${MYSQL_PASSWORD:-staysync123}
       JWT_SECRET: ${JWT_SECRET}
     depends_on:
-      localstack:
-        condition: service_healthy
       mysql-servicios:
         condition: service_healthy
     networks:
@@ -300,8 +272,6 @@ services:
       JWT_SECRET: ${JWT_SECRET}
       RESERVAS_SERVICE_URL: http://reservas:8083
     depends_on:
-      localstack:
-        condition: service_healthy
       mysql-pagos:
         condition: service_healthy
     networks:
@@ -327,8 +297,6 @@ services:
       MAIL_FROM: ${MAIL_FROM:-}
       MAIL_ENABLED: ${MAIL_ENABLED:-true}
     depends_on:
-      localstack:
-        condition: service_healthy
       mysql-notificaciones:
         condition: service_healthy
     networks:

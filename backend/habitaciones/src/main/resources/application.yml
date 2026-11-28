@@ -2,13 +2,6 @@ server:
   port: ${SERVER_PORT:8082}
 
 spring:
-  cloud:
-    aws:
-      region:
-        static: ${AWS_REGION:us-east-1}
-      # Consumo de la cola SQS: apagado por defecto (tests, entornos sin mensajería)
-      sqs:
-        enabled: ${EVENTOS_ENABLED:false}
   application:
     name: habitaciones-service
   datasource:
@@ -66,7 +59,6 @@ staysync:
     # Índices únicos que pasan a ser únicos por hotel (migración al arrancar)
     unicos-por-hotel: habitaciones.numero
   eventos:
-    # true = el outbox se publica en SNS (necesita LocalStack o AWS)
+    # true = el outbox se envía por HTTP a /internal/eventos de cada servicio suscrito
+    # (URLs en staysync.eventos.destinos.*; por defecto localhost). Ver docs/eventos.md
     publicar: ${EVENTOS_ENABLED:false}
-    topic-arn: ${EVENTOS_TOPIC_ARN:arn:aws:sns:us-east-1:000000000000:staysync-eventos}
-    cola: ${EVENTOS_COLA:habitaciones-q}

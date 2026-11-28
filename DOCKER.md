@@ -32,8 +32,8 @@ Internet
 
                    ota            :8087  ←→  mysql-ota
 
-Eventos: habitaciones, reservas, servicios, pagos y notificaciones publican en un topic
-SNS y cada uno consume su cola SQS (con DLQ). En local los emula LocalStack. Ver docs/eventos.md.
+Eventos (etapa 1, sin SNS/SQS): reservas y pagos guardan sus eventos en un outbox y los
+entregan por HTTP a /internal/eventos de cada servicio suscrito. Ver docs/eventos.md.
 ```
 
 ---
@@ -169,8 +169,7 @@ docker compose logs <nombre-servicio>
 | `http://localhost:8086/actuator/health` | Notificaciones health (no incluye el SMTP) |
 | `http://localhost:8087/actuator/health` | OTA health |
 
-LocalStack no publica puertos (en Windows el 4566 suele estar reservado por Hyper-V). Para
-ver las colas: `docker exec staysync-localstack awslocal sqs list-queues`.
+Para ver eventos pendientes de entregar: `SELECT * FROM outbox_eventos WHERE publicado_en IS NULL` en la base del servicio que publica.
 
 ### 5. Detener y limpiar
 

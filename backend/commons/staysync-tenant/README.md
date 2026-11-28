@@ -15,7 +15,7 @@ String tenantId = TenantContext.require();      // lanza TenantNotResolvedExcept
 TenantContext.get();                             // Optional<String>, para código que acepta "sin hotel"
 
 CompletableFuture.supplyAsync(TenantContext.wrap(() -> repo.buscar()), pool);   // tareas en otro hilo
-TenantContext.ejecutarCon(mensaje.tenantId(), () -> procesar(mensaje));        // consumidores SQS
+TenantContext.ejecutarCon(mensaje.tenantId(), () -> procesar(mensaje));        // consumidores de eventos
 ```
 
 `TenantPropagationInterceptor` reenvía el hotel en llamadas HTTP entre microservicios (por ejemplo, Habitaciones → OTA). Regístralo solo en un `RestTemplate` que apunte a servicios internos.
